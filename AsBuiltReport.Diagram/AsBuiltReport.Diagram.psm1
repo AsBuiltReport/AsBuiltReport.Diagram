@@ -1,6 +1,6 @@
 function Get-ChartAssemblyPath {
     $separator = [System.IO.Path]::DirectorySeparatorChar
-    $assemblyRoot = "$PSScriptRoot{0}Bin{0}Src{0}Assemblies" -f $separator
+    $assemblyRoot = "$PSScriptRoot{0}Src{0}Bin{0}Assemblies" -f $separator
 
     switch ($PSVersionTable.PSEdition) {
         'Core' {
