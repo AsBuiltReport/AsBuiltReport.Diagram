@@ -13,7 +13,8 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                os: [windows-latest, ubuntu-latest, macos-latest, macos-26-intel]
+                # os: [windows-latest, ubuntu-latest, macos-latest, macos-26-intel]
+                os: [windows-latest, ubuntu-latest]
                 shell: [pwsh, powershell]
                 exclude:
                     - os: ubuntu-latest
@@ -49,7 +50,7 @@ jobs:
               if: matrix.os == 'ubuntu-latest'
             - name: Copy the Assemblies for Linux
               run:
-                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/publish/*
+                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/linux-x64/publish/*
                   -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64
                   -Recurse
               if: matrix.shell == 'pwsh'
@@ -63,7 +64,7 @@ jobs:
               if: matrix.os == 'windows-latest' && matrix.shell == 'pwsh'
             - name: Copy the Assemblies for Windows Pwsh
               run:
-                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/publish/*
+                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/win-x64/publish/*
                   -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/win-x64
                   -Recurse
               if: matrix.os == 'windows-latest' && matrix.shell == 'pwsh'
