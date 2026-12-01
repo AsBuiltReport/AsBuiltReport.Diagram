@@ -30,9 +30,26 @@ Write-Host "Graphviz Path: $GraphvizPath" -ForegroundColor Cyan
 
 switch ($PSVersionTable.PSEdition) {
     'Core' {
-        $Script:CoreAssemblyPath = "$ProjectRoot{0}AsBuiltReport.Diagram{0}Src{0}Bin{0}Assemblies{0}netcore{0}AbrDiagrammer.dll" -f [System.IO.Path]::DirectorySeparatorChar
-        if (-not (Test-Path -Path $Script:CoreAssemblyPath)) {
-            throw "Required assembly not found: '$Script:CoreAssemblyPath'. Please build the project before running tests (e.g. 'dotnet build' in the Src directory)."
+        if ($IsMacOS) {
+            $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+
+            if ($architecture -in @('Arm64', 'Arm')) {
+                Write-Verbose 'Architecture: ARM (Apple Silicon)'
+                $CoreAssemblyPath = "$assemblyRoot{0}Core{0}mac-osx{0}osx-arm64{0}AbrDiagrammer.dll" -f $separator
+            } elseif ($architecture -in @('X64', 'X86')) {
+                Write-Verbose 'Architecture: x86 (Intel)'
+                $CoreAssemblyPath = "$assemblyRoot{0}Core{0}mac-osx{0}osx-x64{0}AbrDiagrammer.dll" -f $separator
+            } else {
+                throw "Unsupported macOS architecture '$architecture'. Supported architectures: Arm64, X64, X86."
+            }
+        } elseif ($IsLinux) {
+            Write-Verbose 'Architecture: Linux x64'
+            $CoreAssemblyPath = "$assemblyRoot{0}Core{0}linux-x64{0}AbrDiagrammer.dll" -f $separator
+        } elseif ($IsWindows) {
+            Write-Verbose 'Architecture: Windows x64'
+            $CoreAssemblyPath = "$assemblyRoot{0}Core{0}windows-x64{0}AbrDiagrammer.dll" -f $separator
+        } else {
+            throw 'Unable to determine a supported platform for the Core PowerShell edition.'
         }
         Import-Module $Script:CoreAssemblyPath
     }
