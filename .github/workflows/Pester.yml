@@ -54,6 +54,20 @@ jobs:
                   -Recurse
               if: matrix.shell == 'pwsh'
 
+            - name: Build the library for Linux
+              run: dotnet publish ./Sources/Diagrammer -c Release -r linux-x64
+              if: matrix.os == 'ubuntu-latest'
+            - name: Create directory for netcore PWSH
+              run:
+                  New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64 -Force
+              if: matrix.os == 'ubuntu-latest'
+            - name: Copy the library PWSH
+              run:
+                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/publish/*
+                  -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64
+                  -Recurse
+              if: matrix.shell == 'pwsh'
+
             - name: Build the library for Windows PowerShell
               run: dotnet publish ./Sources/DiaConvertImageToPDF -c Release
               if: matrix.os == 'windows-latest' && matrix.shell == 'powershell'
