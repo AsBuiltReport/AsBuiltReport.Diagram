@@ -16,7 +16,7 @@ namespace AsBuiltReportDiagram.PowerShell
             {
                 if (SourceImageFilePath.Exists)
                 {
-                    SixLabors.ImageSharp.Image? imageProperties = ImageProcessor.GetImagePropertiesFromFile(SourceImageFilePath.FullName);
+                    SkiaSharp.SKBitmap? imageProperties = ImageProcessor.GetImagePropertiesFromFile(SourceImageFilePath.FullName);
                     if (imageProperties != null)
                     {
                         WriteObject(imageProperties);
