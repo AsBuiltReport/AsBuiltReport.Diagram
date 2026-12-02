@@ -28,10 +28,10 @@ $Script:GraphvizPath = switch ($PSVersionTable.Platform) {
 
 Write-Host "Graphviz Path: $GraphvizPath" -ForegroundColor Cyan
 
+$separator = [System.IO.Path]::DirectorySeparatorChar
+$assemblyRoot = "$ProjectRoot{0}AsBuiltReport.Diagram{0}Src{0}Bin{0}Assemblies" -f $separator
 $AssemblyPath = switch ($PSVersionTable.PSEdition) {
     'Core' {
-        $separator = [System.IO.Path]::DirectorySeparatorChar
-        $assemblyRoot = "$ProjectRoot{0}AsBuiltReport.Diagram{0}Src{0}Bin{0}Assemblies" -f $separator
         if ($IsMacOS) {
             $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
 
