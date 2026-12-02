@@ -30,7 +30,7 @@ switch ($PSVersionTable.PSEdition) {
     }
     'Desktop' {
         Write-Verbose 'Architecture: Windows x64 (PowerShell 5.1)'
-        $assemblyPath = "$assemblyRoot{0}Desktop{0}windows-x64{0}AbrDiaConvertImageToPDF.dll" -f $separator
+        $assemblyPath = "$assemblyRoot{0}net48{0}AbrDiaConvertImageToPDF.dll" -f $separator
         Import-Module $assemblyPath
     }
     default {
