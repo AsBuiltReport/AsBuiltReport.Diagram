@@ -2,7 +2,7 @@ name: Publish PowerShell Module
 
 on:
     release:
-        types: [ published ]
+        types: [published]
 
 jobs:
     publish-to-gallery:
@@ -12,7 +12,7 @@ jobs:
             - name: Setup .NET
               uses: actions/setup-dotnet@v6
               with:
-                  dotnet-version: "8.0.x"
+                  dotnet-version: "10.0.x"
 
             - name: Restore dependencies Diagrammer
               run: dotnet restore ./Sources/Diagrammer
@@ -22,26 +22,56 @@ jobs:
               run: dotnet restore ./Sources/DiaConvertImageToPDF
               shell: powershell
 
-            - name: Build the library PWSH
+            - name: Build the library for MacOS ARM64
+              run: dotnet publish ./Sources/Diagrammer -c Release -r osx-arm64
               shell: pwsh
-              env:
-                SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORSLICENSEKEY }}
-              run: dotnet publish ./Sources/Diagrammer -c Release
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-arm64
+              shell: pwsh
+            - name: Copy the Assemblies for MacOS ARM64
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/osx-arm64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-arm64 -Recurse
+              shell: pwsh
 
-            - name: Copy the library PWSH
-              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net8.0/publish/*
-                  -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net80
-                  -Recurse
+            - name: Build the library for MacOS Intel
+              run: dotnet publish ./Sources/Diagrammer -c Release -r osx-x64
+              shell: pwsh
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-x64
+              shell: pwsh
+            - name: Copy the Assemblies for MacOS Intel
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/osx-x64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-x64 -Recurse
+              shell: pwsh
+
+            - name: Build the library for Linux
+              run: dotnet publish ./Sources/Diagrammer -c Release -r linux-x64
+              shell: pwsh
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64
+              shell: pwsh
+            - name: Copy the Assemblies for Linux
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/linux-x64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64 -Recurse
+              shell: pwsh
+
+            - name: Build the library for Windows Pwsh
+              run: dotnet publish ./Sources/Diagrammer -c Release -r win-x64
+              shell: pwsh
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/windows-x64
+              shell: pwsh
+            - name: Copy the Assemblies for Windows Pwsh
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/win-x64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/windows-x64 -Recurse
               shell: pwsh
 
             - name: Build the library for Windows PowerShell
               run: dotnet publish ./Sources/DiaConvertImageToPDF -c Release
               shell: powershell
 
+            - name: Create directory for net48 PowerShell
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net48
+              shell: powershell
+
             - name: Copy the library for Windows PowerShell
-              run: Copy-Item -Path ./Sources/DiaConvertImageToPDF/bin/Release/net48/publish/*
-                  -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net48
-                  -Recurse
+              run: Copy-Item -Path ./Sources/DiaConvertImageToPDF/bin/Release/net48/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net48 -Recurse
               shell: powershell
 
             - name: Set PSRepository to Trusted for PowerShell Gallery

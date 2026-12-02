@@ -6,11 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [1.0.14] - Unreleased
+
+### :toolbox: Added
+
+- Add SkiaSharp native asset packages for Linux, macOS, and Windows
 
 ### :arrows_clockwise: Changed
 
+- Bump module version v1.0.14
 - Update the default AsBuiltReport logo (`AsBuiltReport.png`) used for the diagram main logo and signature to the new AsBuiltReport branding
+- Update Graphviz binaries to v16.1.2
+- Update .Net dependencies to latest versions
+- Migrate .NET image processing from SixLabors.ImageSharp to SkiaSharp
+- Use image dimension cmdlets for Unix image resizing and validate rotated image dimensions in tests
+- Update workflow to use the latest versions of the actions and add a new step to build the AbrDiagrammer project for Linux, Windows and macOS to ensure the native SkiaSharp assets are included in the release package
 
 ## [1.0.13] - 2026-11-10
 

@@ -13,7 +13,13 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                os: [windows-latest, ubuntu-latest, macos-latest, macos-26-intel]
+                os:
+                    [
+                        windows-latest,
+                        ubuntu-latest,
+                        macos-latest,
+                        macos-26-intel,
+                    ]
                 shell: [pwsh, powershell]
                 exclude:
                     - os: ubuntu-latest
@@ -31,7 +37,7 @@ jobs:
             - name: Setup .NET
               uses: actions/setup-dotnet@v6
               with:
-                  dotnet-version: "8.0.x"
+                  dotnet-version: "10.0.x"
             - name: Restore dependencies Diagrammer
               run: dotnet restore ./Sources/Diagrammer
               if: matrix.shell == 'pwsh'
@@ -40,26 +46,56 @@ jobs:
               run: dotnet restore ./Sources/DiaConvertImageToPDF
               if: matrix.os == 'windows-latest' && matrix.shell == 'powershell'
 
-            - name: Build the library PWSH
-              env:
-                SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORSLICENSEKEY }}
-              run: dotnet publish ./Sources/Diagrammer -c Release
-              if: matrix.shell == 'pwsh'
-            - name: Copy the library PWSH
+            - name: Build the library for MacOS ARM64
+              run: dotnet publish ./Sources/Diagrammer -c Release -r osx-arm64
+              if: matrix.os == 'macos-latest' && matrix.shell == 'pwsh'
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-arm64
+              if: matrix.os == 'macos-latest' && matrix.shell == 'pwsh'
+            - name: Copy the Assemblies for MacOS ARM64
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/osx-arm64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-arm64 -Recurse
+              if: matrix.os == 'macos-latest' && matrix.shell == 'pwsh'
+
+            - name: Build the library for MacOS Intel
+              run: dotnet publish ./Sources/Diagrammer -c Release -r osx-x64
+              if: matrix.os == 'macos-26-intel' && matrix.shell == 'pwsh'
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-x64
+              if: matrix.os == 'macos-26-intel' && matrix.shell == 'pwsh'
+            - name: Copy the Assemblies for MacOS Intel
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/osx-x64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/mac-osx/osx-x64 -Recurse
+              if: matrix.os == 'macos-26-intel' && matrix.shell == 'pwsh'
+
+            - name: Build the library for Linux
+              run: dotnet publish ./Sources/Diagrammer -c Release -r linux-x64
+              if: matrix.os == 'ubuntu-latest' && matrix.shell == 'pwsh'
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64
+              if: matrix.os == 'ubuntu-latest' && matrix.shell == 'pwsh'
+            - name: Copy the Assemblies for Linux
+              run: Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/linux-x64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/linux-x64 -Recurse
+              if: matrix.os == 'ubuntu-latest' && matrix.shell == 'pwsh'
+
+            - name: Build the library for Windows Pwsh
+              run: dotnet publish ./Sources/Diagrammer -c Release -r win-x64
+              if: matrix.os == 'windows-latest' && matrix.shell == 'pwsh'
+            - name: Create directory for netcore PWSH
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/windows-x64
+              if: matrix.os == 'windows-latest' && matrix.shell == 'pwsh'
+            - name: Copy the Assemblies for Windows Pwsh
               run:
-                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net8.0/publish/*
-                  -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net80
+                  Copy-Item -Path ./Sources/Diagrammer/bin/Release/net10.0/win-x64/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/Core/windows-x64
                   -Recurse
-              if: matrix.shell == 'pwsh'
+              if: matrix.os == 'windows-latest' && matrix.shell == 'pwsh'
 
             - name: Build the library for Windows PowerShell
               run: dotnet publish ./Sources/DiaConvertImageToPDF -c Release
               if: matrix.os == 'windows-latest' && matrix.shell == 'powershell'
+            - name: Create directory for net48 PowerShell
+              run: New-Item -ItemType Directory -Force -Path ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net48
+              if: matrix.os == 'windows-latest' && matrix.shell == 'powershell'
             - name: Copy the library for Windows PowerShell
-              run:
-                  Copy-Item -Path ./Sources/DiaConvertImageToPDF/bin/Release/net48/publish/*
-                  -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net48
-                  -Recurse
+              run: Copy-Item -Path ./Sources/DiaConvertImageToPDF/bin/Release/net48/publish/* -Destination ./AsBuiltReport.Diagram/Src/Bin/Assemblies/net48 -Recurse
               if: matrix.os == 'windows-latest' && matrix.shell == 'powershell'
 
             - name: Install Graphviz
