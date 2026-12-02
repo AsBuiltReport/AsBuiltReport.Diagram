@@ -1,6 +1,6 @@
 BeforeAll {
-    Import-Module (Join-Path -Path $PSScriptRoot -ChildPath '_InitializeTests.ps1')
-    Import-Module (Join-Path -Path $PrivateFolder -ChildPath 'Add-AbrWatermarkToImage.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath '_InitializeTests.ps1')
+    . (Join-Path -Path $PrivateFolder -ChildPath 'Add-AbrWatermarkToImage.ps1')
 }
 
 Describe Add-AbrWatermarkToImage {
