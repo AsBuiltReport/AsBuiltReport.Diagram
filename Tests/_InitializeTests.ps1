@@ -55,7 +55,7 @@ $AssemblyPath = switch ($PSVersionTable.PSEdition) {
         }
     }
     'Desktop' {
-        "$ProjectRoot{0}AsBuiltReport.Diagram{0}Src{0}Bin{0}Assemblies{0}net48{0}AbrDiaConvertImageToPDF.dll" -f [System.IO.Path]::DirectorySeparatorChar
+        "$assemblyRoot{0}net48{0}AbrDiaConvertImageToPDF.dll" -f [System.IO.Path]::DirectorySeparatorChar
     }
     default {
         @()
