@@ -16,7 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bump module version v1.0.14
 - Update the default AsBuiltReport logo (`AsBuiltReport.png`) used for the diagram main logo and signature to the new AsBuiltReport branding
-- Update Graphviz binaries to v16.1.2
 - Update .Net dependencies to latest versions
 - Migrate .NET image processing from SixLabors.ImageSharp to SkiaSharp
 - Use image dimension cmdlets for Unix image resizing and validate rotated image dimensions in tests
