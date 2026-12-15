@@ -12,11 +12,11 @@
         <PackageReference Include="itext.bouncy-castle-adapter" Version="9.8.1.1" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
         <PackageReference Include="PowerShellStandard.Library" Version="5.1.1" />
-        <PackageReference Include="SkiaSharp" Version="4.158.0" />
-        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.158.0" />
-        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.158.0"/>
-        <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="4.158.0" />
-        <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.158.0" />
+        <PackageReference Include="SkiaSharp" Version="4.159.0" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0"/>
+        <PackageReference Include="SkiaSharp.NativeAssets.macOS" Version="4.159.0" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />
     </ItemGroup>
 
 </Project>
