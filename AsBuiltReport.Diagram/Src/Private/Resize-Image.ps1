@@ -91,17 +91,21 @@ function Resize-Image {
             #Add name modifier (OriginalName_{$NameModifier}.jpg)
             $OutputPath = $Path.Substring(0, $Dot) + '_' + $NameModifier + $Path.Substring($Dot, $Path.Length - $Dot)
 
-            $OldImage = switch ($PSVersionTable.Platform) {
-                'Unix' { [SixLabors.ImageSharp.Image]::Load($Path) }
-                default { New-Object -TypeName System.Drawing.Bitmap -ArgumentList $Path }
+            $OldImage = if ($PSVersionTable.Platform -eq 'Unix') {
+                $null
+            } else {
+                New-Object -TypeName System.Drawing.Bitmap -ArgumentList $Path
             }
             # Grab these for use in calculations below.
-            $OldHeight = $OldImage.Height
-            $OldWidth = $OldImage.Width
-
-            if ($MaintainRatio) {
+            if ($PSVersionTable.Platform -eq 'Unix') {
+                $OldHeight = Get-ImageHeightFromFile -SourceImageFilePath $Path
+                $OldWidth = Get-ImageWidthFromFile -SourceImageFilePath $Path
+            } else {
                 $OldHeight = $OldImage.Height
                 $OldWidth = $OldImage.Width
+            }
+
+            if ($MaintainRatio) {
                 if ($Height) {
                     $Width = $OldWidth / $OldHeight * $Height
                 }

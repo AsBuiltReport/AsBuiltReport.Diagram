@@ -6,19 +6,19 @@ Describe Example15 {
     BeforeAll {
         $PassParamsDot = @{
             Path = $TestDrive
-            Format = @('dot')
+            Format = 'dot'
         }
         $PassParamsPng = @{
             Path = $TestDrive
-            Format = @('png')
+            Format = 'png'
         }
         $PassParamsTif = @{
             Path = $TestDrive
-            Format = @('tif')
+            Format = 'tif'
         }
         $FailParams = @{
             Path = 'C:\logo.png'
-            Format = @('dot')
+            Format = 'dot'
         }
         $RunFile = & $ProjectRoot\Examples\Example15.ps1 @PassParamsDot
     }

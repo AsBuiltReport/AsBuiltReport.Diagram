@@ -12,7 +12,7 @@
     RootModule = 'AsBuiltReport.Diagram.psm1'
 
     # Version number of this module.
-    ModuleVersion = '1.0.13'
+    ModuleVersion = '1.0.14'
 
     # Supported PSEditions
     # CompatiblePSEditions = @()
@@ -54,7 +54,7 @@
     RequiredModules = @(@{ModuleName = 'PSGraph'; ModuleVersion = '2.1.38.27'; })
 
     # Assemblies that must be loaded prior to importing this module
-    # RequiredAssemblies = @('Src\Bin\Assemblies\Diagrammer.dll', 'Src\Bin\Assemblies\SixLabors.ImageSharp.Drawing.dll', 'Src\Bin\Assemblies\SixLabors.Fonts.dll')
+    # RequiredAssemblies = @('Src\Bin\Assemblies\AbrDiagrammer.dll', 'Src\Bin\Assemblies\SkiaSharp.dll')
 
     # Script files (.ps1) that are run in the caller's environment prior to importing this module.
     # ScriptsToProcess = @()

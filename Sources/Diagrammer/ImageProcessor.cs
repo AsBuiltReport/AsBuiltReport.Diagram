@@ -1,11 +1,6 @@
-﻿using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
-using SixLabors.ImageSharp.Drawing.Processing;
-using SixLabors.Fonts;
+﻿using SkiaSharp;
 using System;
 using System.Globalization;
-using System.Numerics;
 using System.Xml.Linq;
 
 namespace AsBuiltReportDiagram
@@ -16,8 +11,8 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load(imagePath);
-                return image.Width;
+                using var image = SKBitmap.Decode(imagePath);
+                return image?.Width ?? -1;
             }
             catch (Exception ex)
             {
@@ -29,8 +24,8 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load(imagePath);
-                return image.Height;
+                using var image = SKBitmap.Decode(imagePath);
+                return image?.Height ?? -1;
             }
             catch (Exception ex)
             {
@@ -39,11 +34,11 @@ namespace AsBuiltReportDiagram
             }
         }
 
-        internal static SixLabors.ImageSharp.Image? GetImagePropertiesFromFile(string imagePath)
+        internal static SKBitmap? GetImagePropertiesFromFile(string imagePath)
         {
             try
             {
-                return Image.Load(imagePath);
+                return SKBitmap.Decode(imagePath);
             }
             catch (Exception ex)
             {
@@ -55,8 +50,8 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load(Convert.FromBase64String(base64String));
-                return image.Width;
+                using var image = SKBitmap.Decode(Convert.FromBase64String(base64String));
+                return image?.Width ?? -1;
             }
             catch (Exception ex)
             {
@@ -68,8 +63,8 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load(Convert.FromBase64String(base64String));
-                return image.Height;
+                using var image = SKBitmap.Decode(Convert.FromBase64String(base64String));
+                return image?.Height ?? -1;
             }
             catch (Exception ex)
             {
@@ -82,10 +77,24 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load(imagePath);
-                image.Mutate(x => x.Rotate(angle));
-                image.Save(outputPath);
-                return true;
+                using var image = SKBitmap.Decode(imagePath);
+                if (image == null)
+                {
+                    return false;
+                }
+
+                int normalizedAngle = ((angle % 360) + 360) % 360;
+                bool swapDimensions = normalizedAngle == 90 || normalizedAngle == 270;
+                int outputWidth = swapDimensions ? image.Height : image.Width;
+                int outputHeight = swapDimensions ? image.Width : image.Height;
+                using var rotated = new SKBitmap(outputWidth, outputHeight, image.ColorType, image.AlphaType);
+                rotated.Erase(SKColors.Transparent);
+                using var canvas = new SKCanvas(rotated);
+                canvas.Translate(outputWidth / 2f, outputHeight / 2f);
+                canvas.RotateDegrees(angle);
+                canvas.Translate(-image.Width / 2f, -image.Height / 2f);
+                canvas.DrawBitmap(image, 0, 0);
+                return SaveBitmap(rotated, outputPath);
             }
             catch (Exception ex)
             {
@@ -98,10 +107,19 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load(imagePath);
-                image.Mutate(x => x.Resize(newWidth, newHeight));
-                image.Save(outputPath);
-                return true;
+                using var image = SKBitmap.Decode(imagePath);
+                if (image == null)
+                {
+                    return false;
+                }
+
+                var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+                using var resized = image.Resize(new SKImageInfo(newWidth, newHeight, image.ColorType, image.AlphaType), sampling);
+                if (resized == null)
+                {
+                    return false;
+                }
+                return SaveBitmap(resized, outputPath);
             }
             catch (Exception ex)
             {
@@ -114,28 +132,30 @@ namespace AsBuiltReportDiagram
         {
             try
             {
-                using var image = Image.Load<Rgba32>(imagePath);
-                FontFamily family;
+                using var image = SKBitmap.Decode(imagePath);
+                if (image == null)
+                {
+                    return false;
+                }
+
+                SKTypeface? typeface;
                 if (!string.IsNullOrEmpty(fontPath) && File.Exists(fontPath))
                 {
-                    FontCollection collection = new();
-                    family = collection.Add(fontPath);
+                    typeface = SKTypeface.FromFile(fontPath);
                 }
-                else if (!SystemFonts.TryGet(fontName, out family))
+                else
                 {
-                    if (!SystemFonts.Families.Any())
-                    {
-                        throw new InvalidOperationException($"Font '{fontName}' not found and no system fonts are available. Please provide a valid font path via the WatermarkTextFontPath parameter.");
-                    }
-                    family = SystemFonts.Families.First();
+                    typeface = SKTypeface.FromFamilyName(fontName);
                 }
+                typeface ??= SKTypeface.FromFamilyName("Arial");
+                typeface ??= SKTypeface.Default;
 
                 if (fontSize == 0)
                 {
                     fontSize = Math.Max(1, ((image.Width + image.Height) / 2) / Math.Max(1, watermarkText.Length));
                 }
 
-                Font font = family.CreateFont(fontSize, FontStyle.Regular);
+                using var font = new SKFont(typeface, fontSize);
 
                 // Set default font color to red if not provided
                 if (fontColor == System.Drawing.Color.Empty)
@@ -146,37 +166,33 @@ namespace AsBuiltReportDiagram
 
 
                 // Parse font color
-                var color = Color.FromPixel(new Rgba32(fontColor.R, fontColor.G, fontColor.B, fontColor.A));
-                var rgba = color.ToPixel<Rgba32>();
                 float normalizedOpacity = NormalizeOpacity(opacity);
                 byte alpha = (byte)Math.Round(255f * normalizedOpacity, MidpointRounding.AwayFromZero);
-                var colorWithOpacity = Color.FromPixel(new Rgba32(rgba.R, rgba.G, rgba.B, alpha));
+                var colorWithOpacity = new SKColor(fontColor.R, fontColor.G, fontColor.B, alpha);
 
 
                 // Calculate center position
-                var textOptions = new TextOptions(font);
-                var textSize = TextMeasurer.MeasureAdvance(watermarkText, textOptions);
-                float x = (image.Width - textSize.Width) / 2;
-                float y = (image.Height - textSize.Height) / 2;
-
-                float centerX = x + textSize.Width / 2;
-                float centerY = y + textSize.Height / 2;
-                var transform = Matrix4x4.CreateTranslation(-centerX, -centerY, 0)
-                    * Matrix4x4.CreateRotationZ(-MathF.PI / 4)
-                    * Matrix4x4.CreateTranslation(centerX, centerY, 0);
-                var drawingOptions = new DrawingOptions { Transform = transform };
-                var richTextOptions = new RichTextOptions(font)
+                using var paint = new SKPaint
                 {
-                    Origin = new SixLabors.ImageSharp.PointF(x, y)
+                    Color = colorWithOpacity,
+                    IsAntialias = true
                 };
+                var textBounds = new SKRect();
+                font.MeasureText(watermarkText, out textBounds);
+                float x = (image.Width - textBounds.Width) / 2f - textBounds.Left;
+                float y = (image.Height - textBounds.Height) / 2f - textBounds.Top;
+                float centerX = image.Width / 2f;
+                float centerY = image.Height / 2f;
 
-                using (var canvas = image.Frames.RootFrame.CreateCanvas(image.Configuration, drawingOptions))
-                {
-                    canvas.DrawText(richTextOptions, watermarkText.AsSpan(), new SolidBrush(colorWithOpacity), null);
-                }
+                using var canvas = new SKCanvas(image);
+                canvas.Save();
+                canvas.Translate(centerX, centerY);
+                canvas.RotateDegrees(-45);
+                canvas.Translate(-centerX, -centerY);
+                canvas.DrawText(watermarkText, x, y - textBounds.Top, SKTextAlign.Left, font, paint);
+                canvas.Restore();
 
-                image.Save(outputPath);
-                return true;
+                return SaveBitmap(image, outputPath);
             }
             catch (Exception ex)
             {
@@ -299,10 +315,22 @@ namespace AsBuiltReportDiagram
             try
             {
                 float opacityValue = Math.Clamp(opacity / 100f, 0f, 1f);
-                using var image = Image.Load(imagePath);
-                image.Mutate(x => x.Opacity(opacityValue));
-                image.Save(outputPath);
-                return true;
+                using var image = SKBitmap.Decode(imagePath);
+                if (image == null)
+                {
+                    return false;
+                }
+
+                byte opacityByte = (byte)Math.Round(opacityValue * 255f, MidpointRounding.AwayFromZero);
+                for (int y = 0; y < image.Height; y++)
+                {
+                    for (int x = 0; x < image.Width; x++)
+                    {
+                        SKColor color = image.GetPixel(x, y);
+                        image.SetPixel(x, y, new SKColor(color.Red, color.Green, color.Blue, (byte)((color.Alpha * opacityByte) / 255)));
+                    }
+                }
+                return SaveBitmap(image, outputPath);
             }
             catch (Exception ex)
             {
@@ -316,6 +344,26 @@ namespace AsBuiltReportDiagram
             // Accept opacity inputs in either 0..1 or 0..100 range.
             float normalized = opacity > 1f ? opacity / 100f : opacity;
             return Math.Clamp(normalized, 0f, 1f);
+        }
+
+        private static bool SaveBitmap(SKBitmap bitmap, string outputPath)
+        {
+            string extension = Path.GetExtension(outputPath).ToLowerInvariant();
+            SKEncodedImageFormat format = extension switch
+            {
+                ".jpg" or ".jpeg" => SKEncodedImageFormat.Jpeg,
+                ".png" => SKEncodedImageFormat.Png,
+                ".bmp" => SKEncodedImageFormat.Bmp,
+                ".gif" => SKEncodedImageFormat.Gif,
+                ".webp" => SKEncodedImageFormat.Webp,
+                _ => SKEncodedImageFormat.Png
+            };
+
+            using var image = SKImage.FromBitmap(bitmap);
+            using var data = image.Encode(format, 100);
+            using var stream = File.Open(outputPath, FileMode.Create, FileAccess.Write);
+            data.SaveTo(stream);
+            return true;
         }
     }
 }
