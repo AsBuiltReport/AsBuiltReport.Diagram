@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.15] - Unreleased
+
+### :toolbox: Added
+
+- Add logical icon support and styling options to Add-NodeCard; include example and tests
+- Add bsky-post job to Release workflow for automated release announcements
+
+### :arrows_clockwise: Changed
+
+- Bump module version to v1.0.15
+- Update itext and itext.bouncy-castle-adapter packages to version 9.8.2
+
+## :x: Removed
+
+- Remove example scripts for ChartForgeX DSL from Examples directory
 
 ## [1.0.14] - 2026-12-15
 

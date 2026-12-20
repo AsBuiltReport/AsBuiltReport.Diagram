@@ -93,7 +93,8 @@ namespace AsBuiltReportDiagram
                 canvas.Translate(outputWidth / 2f, outputHeight / 2f);
                 canvas.RotateDegrees(angle);
                 canvas.Translate(-image.Width / 2f, -image.Height / 2f);
-                canvas.DrawBitmap(image, 0, 0);
+                var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+                canvas.DrawBitmap(image, 0, 0, sampling, null);
                 return SaveBitmap(rotated, outputPath);
             }
             catch (Exception ex)

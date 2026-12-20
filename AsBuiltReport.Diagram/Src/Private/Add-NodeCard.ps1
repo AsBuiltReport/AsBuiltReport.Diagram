@@ -35,6 +35,12 @@ function Add-NodeCard {
             })]
         [System.IO.FileInfo] $IconPath,
 
+        [Parameter(HelpMessage = 'Hashtable mapping logical icon names to image filenames.')]
+        [hashtable] $ImagesObj = @{},
+
+        [Parameter(HelpMessage = 'Logical icon name resolved through ImagesObj.')]
+        [string] $IconType,
+
         [Parameter(HelpMessage = 'A hashtable, ordered dictionary, PSCustomObject, or array containing metadata rows.')]
         [Alias('AditionalInfo', 'Rows', 'RowsOrdered')]
         $AdditionalInfo,
@@ -63,9 +69,21 @@ function Add-NodeCard {
         [ValidateRange(0, 100)]
         [int] $Border = 1,
 
+        [Parameter(HelpMessage = 'The Graphviz HTML table style.')]
+        [ValidateSet('ROUNDED', 'RADIAL', 'SOLID', 'INVISIBLE', 'INVIS', 'DOTTED', 'DASHED')]
+        [string] $TableStyle = 'ROUNDED',
+
         [Parameter(HelpMessage = 'The padding inside card cells.')]
         [ValidateRange(0, 100)]
         [int] $CellPadding = 8,
+
+        [Parameter(HelpMessage = 'Alignment for the card title and subtitle.')]
+        [ValidateSet('LEFT', 'CENTER', 'RIGHT')]
+        [string] $TitleAlign = 'LEFT',
+
+        [Parameter(HelpMessage = 'Alignment for metadata rows.')]
+        [ValidateSet('LEFT', 'CENTER', 'RIGHT')]
+        [string] $RowAlign = 'LEFT',
 
         [Parameter(HelpMessage = 'The named port for edges attached to the card.')]
         [ValidateNotNullOrEmpty()]
@@ -88,13 +106,22 @@ function Add-NodeCard {
             '<BR/><FONT FACE="{0}" COLOR="{1}" POINT-SIZE="{2}">{3}</FONT>' -f $escape.Invoke($FontName), $escape.Invoke($FontColor), $SubtitleFontSize, $escape.Invoke($Subtitle)
         }
 
-        $iconCell = if ($IconPath) {
-            '<TD ALIGN="CENTER" VALIGN="MIDDLE"><IMG SRC="{0}"/></TD>' -f $escape.Invoke($IconPath.FullName)
+        $iconSource = if ($IconType) {
+            if ($ImagesObj.ContainsKey($IconType) -and $ImagesObj[$IconType]) {
+                [string] $ImagesObj[$IconType]
+            } else {
+                'no_icon.png'
+            }
+        } elseif ($IconPath) {
+            $IconPath.FullName
+        }
+        $iconCell = if ($iconSource) {
+            '<TD ALIGN="CENTER" VALIGN="MIDDLE"><IMG SRC="{0}"/></TD>' -f $escape.Invoke($iconSource)
         } else {
             ''
         }
-        $columnCount = if ($IconPath) { 2 } else { 1 }
-        $rows = '<TR>{0}<TD ALIGN="LEFT" VALIGN="MIDDLE">{1}{2}</TD></TR>' -f $iconCell, $title, $subtitleMarkup
+        $columnCount = if ($iconSource) { 2 } else { 1 }
+        $rows = '<TR>{0}<TD ALIGN="{1}" VALIGN="MIDDLE">{2}{3}</TD></TR>' -f $iconCell, $TitleAlign, $title, $subtitleMarkup
 
         foreach ($item in @($AdditionalInfo)) {
             if ($null -eq $item) {
@@ -103,7 +130,7 @@ function Add-NodeCard {
 
             $entries = if ($item -is [System.Collections.IDictionary]) {
                 $item.GetEnumerator()
-            } elseif ($item -is [psobject]) {
+            } elseif ($item -is [System.Management.Automation.PSCustomObject]) {
                 $item.PSObject.Properties | Where-Object { $_.MemberType -in 'NoteProperty', 'Property' }
             } else {
                 throw "AdditionalInfo item '$item' must be a dictionary or object with properties."
@@ -111,12 +138,12 @@ function Add-NodeCard {
 
             foreach ($entry in $entries) {
                 $key = if ($entry -is [System.Collections.DictionaryEntry]) { $entry.Key } else { $entry.Name }
-                $value = if ($entry -is [System.Collections.DictionaryEntry]) { $entry.Value } else { $entry.Value }
-                $rows += '<TR><TD COLSPAN="{0}" ALIGN="LEFT"><FONT FACE="{1}" COLOR="{2}" POINT-SIZE="{3}">{4}: {5}</FONT></TD></TR>' -f $columnCount, $escape.Invoke($FontName), $escape.Invoke($FontColor), $SubtitleFontSize, $escape.Invoke([string] $key), $escape.Invoke([string] $value)
+                $value = $entry.Value
+                $rows += '<TR><TD COLSPAN="{0}" ALIGN="{1}"><FONT FACE="{2}" COLOR="{3}" POINT-SIZE="{4}">{5}: {6}</FONT></TD></TR>' -f $columnCount, $RowAlign, $escape.Invoke($FontName), $escape.Invoke($FontColor), $SubtitleFontSize, $escape.Invoke([string] $key), $escape.Invoke([string] $value)
             }
         }
 
-        $html = '<TABLE PORT="{0}" STYLE="ROUNDED" BORDER="{1}" CELLBORDER="0" CELLSPACING="0" CELLPADDING="{2}" BGCOLOR="{3}" COLOR="{4}">{5}</TABLE>' -f $escape.Invoke($Port), $Border, $CellPadding, $escape.Invoke($BackgroundColor), $escape.Invoke($BorderColor), $rows
+        $html = '<TABLE PORT="{0}" STYLE="{1}" BORDER="{2}" CELLBORDER="0" CELLSPACING="0" CELLPADDING="{3}" BGCOLOR="{4}" COLOR="{5}">{6}</TABLE>' -f $escape.Invoke($Port), $TableStyle, $Border, $CellPadding, $escape.Invoke($BackgroundColor), $escape.Invoke($BorderColor), $rows
         Format-NodeObject -Name $Name -HtmlObject $html -GraphvizAttributes $GraphvizAttributes -AsHtml:(-not $NodeObject)
     }
 }
