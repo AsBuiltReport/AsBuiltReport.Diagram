@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bump module version to v1.0.15
 - Update itext and itext.bouncy-castle-adapter packages to version 9.8.2
 
+## :x: Removed
+
+- Remove example scripts for ChartForgeX DSL from Examples directory
+
 ## [1.0.14] - 2026-12-15
 
 ### :toolbox: Added
