@@ -81,6 +81,7 @@ Describe Example05 {
                 $DotContent | Should -Match 'Version: 10'
                 $DotContent | Should -Match 'Build: 10.1'
                 $DotContent | Should -Match 'Edition: Enterprise'
+                $DotContent | Should -Match '<TD ALIGN="Center" FIXEDSIZE="true" WIDTH="10" HEIGHT="10"><IMG SRC="CPU.png"/></TD><TD ALIGN="Center"><FONT POINT-SIZE="18">Process: Running</FONT>'
 
             }
             It 'Should match HTML label App01 node with embedded image' {

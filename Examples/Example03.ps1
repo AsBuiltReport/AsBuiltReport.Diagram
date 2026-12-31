@@ -1,6 +1,24 @@
-#     ** This time we will extend the edges size using the Add-NodeEdge EdgeLength attribute. **
 <#
-    Simple example of how to create a 3 tier web application diagram using the AsBuiltReport.Diagram. Without using any object icons.
+.SYNOPSIS
+    Creates a three-tier diagram with extended connection lengths.
+
+.DESCRIPTION
+    Demonstrates Add-NodeEdge EdgeLength for increasing minimum spacing between connected nodes.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses Node, Add-NodeEdge, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]

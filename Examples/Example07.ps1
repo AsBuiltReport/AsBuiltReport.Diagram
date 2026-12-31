@@ -1,7 +1,24 @@
-#    ** This time, we'll demonstrate the use of the Rank cmdlet (Part of PSGraph module). **
-
 <#
-    This example demonstrates how to create a 3-tier web application diagram using the AsBuiltReport.Diagram.
+.SYNOPSIS
+    Creates an icon-based three-tier diagram with explicit node ranking.
+
+.DESCRIPTION
+    Demonstrates Rank for aligning nodes at the same Graphviz layout level.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses SubGraph, Add-NodeIcon, Rank, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]
@@ -97,9 +114,9 @@ $example7 = & {
             -DraftMode $true enables DraftMode, which adds a border around the node to help with positioning and layout adjustments.
         #>
 
-        Add-NodeIcon -Name 'Web-Server-01' -AditionalInfo $WebServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
-        Add-NodeIcon -Name 'App-Server-01' -AditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
-        Add-NodeIcon -Name 'Db-Server-01' -AditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'Web-Server-01' -AdditionalInfo $WebServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'App-Server-01' -AdditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'Db-Server-01' -AdditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
 
         <#
             This section creates connections between the nodes in a hierarchical layout.

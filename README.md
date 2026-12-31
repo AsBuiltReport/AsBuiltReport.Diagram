@@ -117,32 +117,55 @@ sudo port install graphviz
 brew install graphviz
 ```
 
-### <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/example-index.svg" alt="" width="20" height="20" align="top"> Example Index
+### <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/example-index.svg" alt="" width="20" height="20" align="top"> Examples
 
-All examples in the latest release of AsBuiltReport.Diagram can be found in the table below, each with a link to their documentation page.
+The [`Examples`](./Examples) directory contains runnable scripts that introduce PSGraph and
+AsBuiltReport.Diagram features progressively. Each script accepts `-Path`, `-Format`, and
+`-DraftMode` parameters. `-Path` must point to an existing output directory; the default is
+`~/Desktop`. Use `-Format dot` first when troubleshooting labels or layout.
 
-| Name                                                 | Description                         | Module                |
-| ---------------------------------------------------- | ----------------------------------- | --------------------- |
-| [Example1](./Examples/Example01.ps1)                 | Node cmdlet                         | PSGraph               |
-| [Example2](./Examples/Example02.ps1)                 | Edge cmdlet                         | PSGraph               |
-| [Example3](./Examples/Example03.ps1)                 | Edge minlen attribute               | PSGraph               |
-| [Example4](./Examples/Example04.ps1)                 | SubGraph cmdlet                     | PSGraph               |
-| [Example5](./Examples/Example05.ps1)                 | Add-NodeIcon cmdlet                 | AsBuiltReport.Diagram |
-| [Example6](./Examples/Example06.ps1)                 | DraftMode feature                   | AsBuiltReport.Diagram |
-| [Example7](./Examples/Example07.ps1)                 | Rank cmdlet                         | PSGraph               |
-| [Example8](./Examples/Example08.ps1)                 | Add-HtmlNodeTable cmdlet            | AsBuiltReport.Diagram |
-| [Example9](./Examples/Example09.ps1)                 | Add-HtmlNodeTable MultiIcon feature | AsBuiltReport.Diagram |
-| [Example10](./Examples/Example10.ps1)                | Add-NodeImage cmdlet                | AsBuiltReport.Diagram |
-| [Example11](./Examples/Example11.ps1)                | Add-HtmlTable cmdlet                | AsBuiltReport.Diagram |
-| [Example12](./Examples/Example12.ps1)                | WaterMark feature                   | AsBuiltReport.Diagram |
-| [Example13](./Examples/Example13.ps1)                | Signature feature                   | AsBuiltReport.Diagram |
-| [Example14](./Examples/Example14.ps1)                | Add-NodeShape cmdlet                | AsBuiltReport.Diagram |
-| [Example15](./Examples/Example15.ps1)                | Add-NodeSpacer cmdlet               | AsBuiltReport.Diagram |
-| [Example16](./Examples/Example16.ps1)                | Add-NodeEdge cmdlet                 | AsBuiltReport.Diagram |
-| [Example17](./Examples/Example17.ps1)                | ShapeLine cmdlet                    | AsBuiltReport.Diagram |
-| [Example18](./Examples/Example18.ps1)                | Add-NodeCard cmdlet                 | AsBuiltReport.Diagram |
-| [AdvancedExample1](./Examples/AdvancedExample01.ps1) | Add-HtmlSubGraph cmdlet             | AsBuiltReport.Diagram |
-| [AdvancedExample2](./Examples/AdvancedExample02.ps1) | Add-NodeText cmdlet                 | AsBuiltReport.Diagram |
+#### Running an example
+
+From the repository root, install the module dependencies and run an example with PowerShell:
+
+```powershell
+# Generate a PNG in the specified directory
+./Examples/Example05.ps1 -Path ./output -Format png
+
+# Generate DOT output for inspection
+./Examples/Example08.ps1 -Path ./output -Format dot -DraftMode $true
+```
+
+Graphviz is required to render formats such as `png`, `jpg`, `svg`, and `pdf`. DOT output is
+useful for checking generated Graphviz markup without opening an image. Examples that use icons
+load them from [`Examples/Icons`](./Examples/Icons); keep the icon names and paths unchanged when
+adapting those scripts.
+
+#### Example index
+
+| Example | Demonstrates | Primary module |
+| --- | --- | --- |
+| [Example01](./Examples/Example01.ps1) | Basic nodes and a three-tier diagram | PSGraph |
+| [Example02](./Examples/Example02.ps1) | Basic edges | PSGraph |
+| [Example03](./Examples/Example03.ps1) | Edge `minlen` layout control | PSGraph |
+| [Example04](./Examples/Example04.ps1) | Grouping nodes with `SubGraph` | PSGraph |
+| [Example05](./Examples/Example05.ps1) | Icon nodes and ordered metadata with `Add-NodeIcon` | AsBuiltReport.Diagram |
+| [Example06](./Examples/Example06.ps1) | Draft-mode table borders | AsBuiltReport.Diagram |
+| [Example07](./Examples/Example07.ps1) | Aligning nodes with `Rank` | PSGraph |
+| [Example08](./Examples/Example08.ps1) | Multi-column tables with `Add-HtmlNodeTable` | AsBuiltReport.Diagram |
+| [Example09](./Examples/Example09.ps1) | Multiple icons in `Add-HtmlNodeTable` | AsBuiltReport.Diagram |
+| [Example10](./Examples/Example10.ps1) | Image nodes with `Add-NodeImage` | AsBuiltReport.Diagram |
+| [Example11](./Examples/Example11.ps1) | HTML tables with `Add-HtmlTable` | AsBuiltReport.Diagram |
+| [Example12](./Examples/Example12.ps1) | Watermarks on rendered output | AsBuiltReport.Diagram |
+| [Example13](./Examples/Example13.ps1) | Diagram signatures | AsBuiltReport.Diagram |
+| [Example14](./Examples/Example14.ps1) | Styled endpoint nodes with `Add-NodeShape` | AsBuiltReport.Diagram |
+| [Example15](./Examples/Example15.ps1) | Spacing nodes with `Add-NodeSpacer` | AsBuiltReport.Diagram |
+| [Example16](./Examples/Example16.ps1) | Labeled and styled edges with `Add-NodeEdge` | AsBuiltReport.Diagram |
+| [Example17](./Examples/Example17.ps1) | Geometric connector routing with `ShapeLine` | AsBuiltReport.Diagram |
+| [Example18](./Examples/Example18.ps1) | Card-style nodes with `Add-NodeCard` | AsBuiltReport.Diagram |
+| [Example19](./Examples/Example19.ps1) | Card nodes with subtitles, logical icons, and metadata | AsBuiltReport.Diagram |
+| [AdvancedExample01](./Examples/AdvancedExample01.ps1) | Flexible HTML subgraph layouts with `Add-HtmlSubGraph` | AsBuiltReport.Diagram |
+| [AdvancedExample02](./Examples/AdvancedExample02.ps1) | Text-box and annotation nodes with `Add-NodeText` | AsBuiltReport.Diagram |
 
 
 ## <img src="https://raw.githubusercontent.com/AsBuiltReport/.github/main/assets/section-icons/known-issues.svg" alt="" width="24" height="24" align="top"> Known Issues

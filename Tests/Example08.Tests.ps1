@@ -81,6 +81,9 @@ Describe Example08 {
                 $DotContent | Should -Match 'Version: 10'
                 $DotContent | Should -Match 'Build: 10.1'
                 $DotContent | Should -Match 'Edition: Enterprise'
+                $DotContent | Should -Match 'img src="CPU.png"'
+                $DotContent | Should -Match 'img src="RAM.png"'
+                $DotContent | Should -Match 'img src="Cloud.png"'
             }
             It 'Should match HTML label App01 node with embedded image' {
                 $DotFile = ($RunFile).FullName

@@ -11,11 +11,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add logical icon support and styling options to Add-NodeCard; include example and tests
 - Add bsky-post job to Release workflow for automated release announcements
+- Add support for setting custom icons for nodes additionalinfo section in the diagram
+- Add new icon images for CPU, RAM, RedHat, and Ubuntu
+- Add Add-PointLine function and corresponding examples and tests
 
 ### :arrows_clockwise: Changed
 
 - Bump module version to v1.0.15
 - Update itext and itext.bouncy-castle-adapter packages to version 9.8.2
+- Corrected 'AditionalInfo' to 'AdditionalInfo' in Example06.ps1, Example07.ps1, Example08.ps1, Example09.ps1, Example10.ps1, Example11.ps1, Example12.ps1, Example13.ps1, Example14.ps1, Example15.ps1, Example16.ps1.
+- Updated tests in Add-HtmlNodeTable.Tests.ps1, Add-HtmlSubGraph.Tests.ps1, Add-NodeIcon.Tests.ps1, and Example05.Tests.ps1 to reflect the spelling correction.
+- Added backward compatibility for the misspelled 'AditionalInfo' parameter in tests to ensure existing functionality remains intact.
+- Update example scripts with enhanced SYNOPSIS and DESCRIPTION sections for clarity and usability
+
+### :wrench: Fixed
+
+- Fix [#57](https://github.com/AsBuiltReport/AsBuiltReport.Diagram/issues/57)
 
 ## :x: Removed
 

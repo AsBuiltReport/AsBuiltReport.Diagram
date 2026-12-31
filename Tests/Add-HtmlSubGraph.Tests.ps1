@@ -63,4 +63,13 @@ Describe Add-HtmlSubGraph {
         $HTML | Should -Match '<TD valign="BOTTOM" ALIGN="Center" colspan="1"'
         $HTML | Should -Not -Match 'valign="TOP"'
     }
+
+    It 'Should pass through pre-rendered HTML cells with icons' {
+        $HTMLCell = '<TABLE BORDER="0"><TR><TD><IMG SRC="Process.png"/></TD><TD>Process</TD></TR></TABLE>'
+        $HTML = Add-HtmlSubGraph -Name 'Subnet' -TableArray @($HTMLCell)
+
+        $HTML | Should -Match '<IMG SRC="Process.png"/>'
+        $HTML | Should -Match '<TD align="Center" colspan="1"><FONT POINT-SIZE="14"><TABLE BORDER="0">'
+        $HTML | Should -Match '<FONT POINT-SIZE="14"><TABLE'
+    }
 }

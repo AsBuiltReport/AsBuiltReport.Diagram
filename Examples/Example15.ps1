@@ -1,7 +1,24 @@
-#    ** This example demonstrates how to use the Add-NodeSpacer cmdlet to add spacer nodes that assist with diagram alignment. (part of AsBuiltReport.Diagram) **
-
 <#
-    This example demonstrates how to create a 3-tier web application diagram using the AsBuiltReport.Diagram.
+.SYNOPSIS
+    Creates a three-tier diagram with spacer nodes for alignment.
+
+.DESCRIPTION
+    Demonstrates Add-NodeSpacer for invisible layout helpers and controlled Graphviz positioning.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses SubGraph, Add-NodeSpacer, Add-NodeIcon, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]
@@ -148,11 +165,11 @@ $example15 = & {
                 ** The $Images object and IconType "Server" must be defined earlier in the script **
             #>
 
-            Add-HtmlNodeTable -Name 'Web-Server-Farm' -ImagesObj $Images -inputObject $WebServerFarm.Name -iconType $WebServerFarm.IconType -ColumnSize 3 -AditionalInfo $WebServerFarm.AdditionalInfo -Subgraph -SubgraphLabel 'Web Server Farm' -SubgraphLabelPos 'top' -SubgraphTableStyle 'dashed,rounded' -TableBorderColor 'gray' -TableBorder '1' -SubgraphLabelFontSize 20 -FontSize 18 -DraftMode:$DraftMode -FontBold -SubgraphFontBold -NodeObject -MultiIcon
+            Add-HtmlNodeTable -Name 'Web-Server-Farm' -ImagesObj $Images -inputObject $WebServerFarm.Name -iconType $WebServerFarm.IconType -ColumnSize 3 -AdditionalInfo $WebServerFarm.AdditionalInfo -Subgraph -SubgraphLabel 'Web Server Farm' -SubgraphLabelPos 'top' -SubgraphTableStyle 'dashed,rounded' -TableBorderColor 'gray' -TableBorder '1' -SubgraphLabelFontSize 20 -FontSize 18 -DraftMode:$DraftMode -FontBold -SubgraphFontBold -NodeObject -MultiIcon
 
 
-            Add-NodeIcon -Name 'App-Server-01' -AditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
-            Add-NodeIcon -Name 'Db-Server-01' -AditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+            Add-NodeIcon -Name 'App-Server-01' -AdditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+            Add-NodeIcon -Name 'Db-Server-01' -AdditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
 
             <#
                 This section creates connections between the nodes in a hierarchical layout.

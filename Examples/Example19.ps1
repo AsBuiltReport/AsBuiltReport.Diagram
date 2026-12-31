@@ -1,6 +1,24 @@
 <#
-    This example demonstrates Add-NodeCard with logical icons, subtitles,
-    ordered metadata, card styling, and Graphviz connections.
+.SYNOPSIS
+    Creates a compact two-node diagram using logical card icons.
+
+.DESCRIPTION
+    Demonstrates Add-NodeCard with ImagesObj/IconType, subtitles, ordered metadata, table styling, and a dashed SQL/TLS edge.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses Add-NodeCard, Add-NodeEdge, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]

@@ -73,7 +73,9 @@ function Add-HtmlNodeTable {
         The text font color used inside the cell. Default is #000000.
 
     .PARAMETER IconType
-        Node Icon type. This parameter is mandatory if ImagesObj is specified.
+        Node icon type. This parameter is mandatory if ImagesObj is specified.
+        With -MultiIcon, provide one icon type per inputObject element to render a distinct
+        image for each object. A scalar value continues to use the same image for every object.
 
     .PARAMETER ColumnSize
         The number of columns to split the object inside the HTML table. Default is 1.
@@ -83,6 +85,7 @@ function Add-HtmlNodeTable {
 
     .PARAMETER MultiIcon
         Allow to draw an icon for each table element. If not set, the table shares a single icon.
+        When IconType contains multiple values, its value count must match inputObject count.
         Each element's icon cell gets its own PORT="Icon_{Element}" (in addition to the label cell's existing
         PORT="{Element}"), so an edge can be routed onto the icon specifically via Add-NodeEdge's -HeadPort/-TailPort.
 
@@ -92,12 +95,23 @@ function Add-HtmlNodeTable {
     .PARAMETER IconDebug
         Enable the icon debug mode.
 
-    .PARAMETER AditionalInfo
+    .PARAMETER AdditionalInfo
         Hashtable (or array of PSCustomObject/hashtable, one per inputObject element) used to add more
         information to the table elements.
         When used with -MultiIcon, each key's value must be an array with one entry per inputObject
         element (e.g. @{ 'Address Space' = @('10.3.0.0/16'); 'Role' = @('Spoke') } for a single-node
         group) - this is how a distinct value per node is supplied. A scalar (non-array) value is only
+
+    .PARAMETER AdditionalInfoIconType
+        A dictionary mapping additional information keys to icon types or image filenames.
+        Values are resolved through ImagesObj; missing keys, NoIcon, or empty values render without an image.
+
+    .PARAMETER AdditionalInfoImageSizePercent
+        Sets the image size in percent (10-100) for additional information icons.
+        Default is 100. If less than 100, IconPath must be provided. A scalar (non-array) value is only
+
+    .PARAMETER IconPath
+        Path to the directory containing icon image files, required when AdditionalInfoImageSizePercent is less than 100. A scalar (non-array) value is only
         appropriate for the non-MultiIcon, single-node case.
 
     .PARAMETER Subgraph
@@ -294,8 +308,27 @@ function Add-HtmlNodeTable {
             Mandatory = $false,
             HelpMessage = 'Hashtable used to add more information to the table elements'
         )]
-        [Alias('RowsOrdered', 'Rows', 'AditionalInfoOrdered')]
-        $AditionalInfo,
+        [Alias('AditionalInfo', 'RowsOrdered', 'Rows', 'AditionalInfoOrdered')]
+        $AdditionalInfo,
+
+        [Parameter(
+            Mandatory = $false,
+            HelpMessage = 'A dictionary mapping additional information keys to icon types or image filenames.'
+        )]
+        [System.Collections.IDictionary] $AdditionalInfoIconType = @{},
+
+        [Parameter(
+            Mandatory = $false,
+            HelpMessage = 'Set the additional information image size in percent (100% is default)'
+        )]
+        [ValidateRange(10, 100)]
+        [int] $AdditionalInfoImageSizePercent = 100,
+
+        [Parameter(
+            Mandatory = $false,
+            HelpMessage = 'Path to the directory containing icon image files.'
+        )]
+        [string] $IconPath,
 
         [Parameter(
             Mandatory = $false,
@@ -463,36 +496,94 @@ function Add-HtmlNodeTable {
         [hashtable] $GraphvizAttributes = @{}
     )
 
+    if ($iconType.Count -gt 1 -and $iconType.Count -ne $inputObject.Count) {
+        throw "IconType must contain one value per inputObject element when multiple icon types are specified. Received $($iconType.Count) icon types for $($inputObject.Count) objects."
+    }
+
     if ($inputObject.Count -le 1) {
         $Group = $inputObject
     } else {
         $Group = Split-ArrayElement -inArray $inputObject -size $columnSize
     }
 
-    if ($AditionalInfo) {
+    if ($AdditionalInfo) {
         $RowsGroupHTs = @()
-        $isPSCustomObj = $AditionalInfo.GetType().Name -eq 'PSCustomObject' -or
-        ($AditionalInfo.GetType().Name -eq 'Object[]' -and $AditionalInfo[0].GetType().Name -eq 'PSCustomObject')
+        $isPSCustomObj = $AdditionalInfo.GetType().Name -eq 'PSCustomObject' -or
+        ($AdditionalInfo.GetType().Name -eq 'Object[]' -and $AdditionalInfo[0].GetType().Name -eq 'PSCustomObject')
 
         $Filter = if ($isPSCustomObj) {
-            $AditionalInfo | ForEach-Object { $_.PSObject.Properties.name } | Select-Object -Unique
+            $AdditionalInfo | ForEach-Object { $_.PSObject.Properties.name } | Select-Object -Unique
         } else {
-            $AditionalInfo.keys | Select-Object -Unique
+            $AdditionalInfo.keys | Select-Object -Unique
         }
 
-        # Tracks whether any AditionalInfo value is array-typed (the shape MultiIcon uses to carry
+        # Tracks whether any AdditionalInfo value is array-typed (the shape MultiIcon uses to carry
         # one value per group element), so rendering below can route array-valued rows through the
         # Split-ArrayElement branch instead of the single-scalar-value branches, which stringify a
         # wrapped array as its .NET type name (e.g. "System.Object[]") rather than its contents.
-        $AditionalInfoHasArrayValues = $false
+        $AdditionalInfoHasArrayValues = $false
 
         foreach ($RepoObj in $Filter) {
-            $RepoObjValue = $AditionalInfo.$RepoObj
+            $RepoObjValue = $AdditionalInfo.$RepoObj
             if ($RepoObjValue -is [array]) {
-                $AditionalInfoHasArrayValues = $true
+                $AdditionalInfoHasArrayValues = $true
             }
             $RowsGroupHTs += @{ $RepoObj = $RepoObjValue }
         }
+    }
+
+    $FormatAdditionalInfoCell = {
+        param(
+            [string] $Key,
+            [string] $Value
+        )
+
+        $content = '{0}: {1}' -f $Key, $Value
+        $imageSource = $null
+        $hasConfiguredImage = $AdditionalInfoIconType.Contains($Key)
+
+        if ($hasConfiguredImage) {
+            $configuredIconType = [string] $AdditionalInfoIconType[$Key]
+            if (-not [string]::IsNullOrWhiteSpace($configuredIconType) -and $configuredIconType -notlike 'NoIcon') {
+                $imageSource = if ($ImagesObj.ContainsKey($configuredIconType) -and $ImagesObj[$configuredIconType]) {
+                    [string] $ImagesObj[$configuredIconType]
+                } else {
+                    $configuredIconType
+                }
+            }
+        } else {
+            $imageMatch = [regex]::Match($Value, '(?i)\[image:\s*(?<source>[^\]]+?)\]')
+            if ($imageMatch.Success) {
+                $imageSource = $imageMatch.Groups['source'].Value.Trim()
+                $content = '{0}: {1}' -f $Key, ([regex]::Replace($Value, '(?i)\[image:\s*[^\]]+?\]', '').Trim())
+            }
+        }
+
+        if (-not $imageSource) {
+            return '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}</FONT></TD>' -f $Align, $FontSize, $content
+        }
+
+        if ($IconDebug) {
+            $imageCell = '<TD BGCOLOR="#FFCCCC" ALIGN="{0}"><FONT FACE="{1}" Color="{2}" POINT-SIZE="{3}">{4}</FONT></TD>' -f $Align, $FontName, $FontColor, $FontSize, $imageSource
+        } else {
+            $imageSize = $null
+            if ($AdditionalInfoImageSizePercent -lt 100) {
+                if (-not $IconPath) {
+                    throw 'IconPath is required when AdditionalInfoImageSizePercent is less than 100.'
+                }
+                $imageSize = Get-ImagePercent -ImageInput (Join-Path -Path $IconPath -Child $imageSource) -Percent $AdditionalInfoImageSizePercent
+            }
+
+            if ($imageSize) {
+                $imageCell = '<TD ALIGN="{0}" FIXEDSIZE="true" WIDTH="{1}" HEIGHT="{2}"><IMG SRC="{3}"/></TD>' -f $Align, $imageSize.Width, $imageSize.Height, $imageSource
+            } else {
+                $imageCell = '<TD ALIGN="{0}"><IMG SRC="{1}"/></TD>' -f $Align, $imageSource
+            }
+        }
+
+        $cellSpacing = if ($hasConfiguredImage) { 5 } else { 0 }
+        $cellSeparator = if ($hasConfiguredImage) { '<TD WIDTH="5"></TD>' } else { '' }
+        return '<TD ALIGN="{0}" colspan="1"><TABLE BORDER="0" CELLBORDER="0" CELLSPACING="{1}" CELLPADDING="0"><TR>{2}{3}<TD ALIGN="{0}"><FONT POINT-SIZE="{4}">{5}</FONT></TD></TR></TABLE></TD>' -f $Align, $cellSpacing, $imageCell, $cellSeparator, $FontSize, $content
     }
 
     $FontBold = $true
@@ -560,18 +651,18 @@ function Add-HtmlNodeTable {
                     $TR += '<TR>{0}</TR>' -f $TDName
                     $TDName = ''
 
-                    if ($AditionalInfo) {
-                        if ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
+                    if ($AdditionalInfo) {
+                        if ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Single key with Single Values
                             #  Keys: Path - Values: C:\Backup
                             #
                             foreach ($Element in $RowsGroupHTs[$Number]) {
-                                $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.values
+                                $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.values)
                             }
 
                             $TR += '<TR>{0}</TR>' -f $TDInfo
                             $TDInfo = ''
-                        } elseif ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
+                        } elseif ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Multiple key and each key have a Single Values
                             #       Keys:        Values:
                             #       Path:          C:\Backup
@@ -580,7 +671,7 @@ function Add-HtmlNodeTable {
 
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 foreach ($Element in $RowsGroupHT) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.Values
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.Values)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -593,7 +684,7 @@ function Add-HtmlNodeTable {
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 $RowsGroup = Split-ArrayElement -inArray @($RowsGroupHT.GetEnumerator() | ForEach-Object { $_.value }) -size $columnSize
                                 foreach ($Element in $RowsGroup[$Number]) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$RowsGroupHT.Keys, [string]$Element
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$RowsGroupHT.Keys) ([string]$Element)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -626,18 +717,18 @@ function Add-HtmlNodeTable {
 
                     $TDName = ''
 
-                    if ($AditionalInfo) {
-                        if ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
+                    if ($AdditionalInfo) {
+                        if ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Single key with Single Values
                             #  Keys: Path - Values: C:\Backup
                             #
                             foreach ($Element in $RowsGroupHTs[$Number]) {
-                                $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.values
+                                $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.values)
                             }
 
                             $TR += '<TR>{0}</TR>' -f $TDInfo
                             $TDInfo = ''
-                        } elseif ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
+                        } elseif ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Multiple key and each key have a Single Values
                             #       Keys:        Values:
                             #       Path:          C:\Backup
@@ -645,7 +736,7 @@ function Add-HtmlNodeTable {
                             #
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 foreach ($Element in $RowsGroupHT) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.Values
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.Values)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -658,7 +749,7 @@ function Add-HtmlNodeTable {
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 $RowsGroup = Split-ArrayElement -inArray @($RowsGroupHT.GetEnumerator() | ForEach-Object { $_.value }) -size $columnSize
                                 foreach ($Element in $RowsGroup[$Number]) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$RowsGroupHT.Keys, [string]$Element
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$RowsGroupHT.Keys) ([string]$Element)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -698,18 +789,18 @@ function Add-HtmlNodeTable {
                     $TR += '<TR>{0}</TR>' -f $TDName
                     $TDName = ''
 
-                    if ($AditionalInfo) {
-                        if ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
+                    if ($AdditionalInfo) {
+                        if ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Single key with Single Values
                             #  Keys: Path - Values: C:\Backup
                             #
                             foreach ($Element in $RowsGroupHTs[$Number]) {
-                                $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.values
+                                $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.values)
                             }
 
                             $TR += '<TR>{0}</TR>' -f $TDInfo
                             $TDInfo = ''
-                        } elseif ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
+                        } elseif ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Multiple key and each key have a Single Values
                             #       Keys:          Values:
                             #       Path:          C:\Backup
@@ -718,7 +809,7 @@ function Add-HtmlNodeTable {
 
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 foreach ($Element in $RowsGroupHT) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.Values
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.Values)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -731,7 +822,7 @@ function Add-HtmlNodeTable {
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 $RowsGroup = Split-ArrayElement -inArray @($RowsGroupHT.GetEnumerator() | ForEach-Object { $_.value }) -size $columnSize
                                 foreach ($Element in $RowsGroup[$Number]) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$RowsGroupHT.Keys, [string]$Element
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$RowsGroupHT.Keys) ([string]$Element)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -762,18 +853,18 @@ function Add-HtmlNodeTable {
                     $TR += '<TR>{0}</TR>' -f $TDName
                     $TDName = ''
 
-                    if ($AditionalInfo) {
-                        if ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
+                    if ($AdditionalInfo) {
+                        if ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -le 1 ) -and ($RowsGroupHTs.Values.Count -le 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Single key with Single Values
                             #  Keys: Path - Values: C:\Backup
                             #
                             foreach ($Element in $RowsGroupHTs[$Number]) {
-                                $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.values
+                                $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.values)
                             }
 
                             $TR += '<TR>{0}</TR>' -f $TDInfo
                             $TDInfo = ''
-                        } elseif ((-not $AditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
+                        } elseif ((-not $AdditionalInfoHasArrayValues) -and ($RowsGroupHTs.Keys.Count -gt 1) -and ($RowsGroupHTs.Values.Count -gt 1) -and ($inputObject.Count -le 1)) {
                             # $RowsGroupHT is Multiple key and each key have a Single Values
                             #  Keys:        Values:
                             #       Path:          C:\Backup
@@ -782,7 +873,7 @@ function Add-HtmlNodeTable {
 
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 foreach ($Element in $RowsGroupHT) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$Element.Keys, [string]$Element.Values
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$Element.Keys) ([string]$Element.Values)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''
@@ -795,7 +886,7 @@ function Add-HtmlNodeTable {
                             foreach ($RowsGroupHT in $RowsGroupHTs) {
                                 $RowsGroup = Split-ArrayElement -inArray @($RowsGroupHT.GetEnumerator() | ForEach-Object { $_.value }) -size $columnSize
                                 foreach ($Element in $RowsGroup[$Number]) {
-                                    $TDInfo += '<TD ALIGN="{0}" colspan="1"><FONT POINT-SIZE="{1}">{2}: {3}</FONT></TD>' -f $Align, $FontSize, [string]$RowsGroupHT.Keys, [string]$Element
+                                    $TDInfo += & $FormatAdditionalInfoCell ([string]$RowsGroupHT.Keys) ([string]$Element)
                                 }
                                 $TR += '<TR>{0}</TR>' -f $TDInfo
                                 $TDInfo = ''

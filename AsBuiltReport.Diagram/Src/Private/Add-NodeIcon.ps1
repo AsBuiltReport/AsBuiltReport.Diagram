@@ -33,9 +33,11 @@ function Add-NodeIcon {
     .PARAMETER Align
         Specifies the alignment of the content inside the table cell. Acceptable values are 'Center', 'Right', or 'Left'. Default is 'Center'.
 
-    .PARAMETER AditionalInfo
+    .PARAMETER AdditionalInfo
         A hashtable, ordered dictionary, PSCustomObject, or array containing additional information about the node.
-        Each entry is rendered as an extra table row in the format "Key: Value". (Note: parameter name is 'AditionalInfo'.)
+        Each entry is rendered as an extra table row in the format "Key: Value".
+        Values can include "[image: filename]" to render an image in the row.
+        The misspelled 'AditionalInfo' name remains supported as a backward-compatible alias.
 
     .PARAMETER CellBorder
         Specifies the width of the HTML cell border. Default is 0.
@@ -84,13 +86,24 @@ function Add-NodeIcon {
         A hashtable mapping icon types to their corresponding image paths. Used to resolve the icon image for the node.
 
     .PARAMETER ImageSizePercent
-        Sets the image size in percent (1-100). Default is 100. If less than 100, IconPath must be provided and Get-ImagePercent is used.
+        Sets the image size in percent (10-100) for the node icon.
+        Default is 100. If less than 100, IconPath must be provided and Get-ImagePercent is used.
+
+    .PARAMETER AdditionalInfoImageSizePercent
+        Sets the image size in percent (10-100) for images in additional information.
+        Default is 100. If less than 100, IconPath must be provided and Get-ImagePercent is used.
+
+    .PARAMETER AdditionalInfoIconType
+        A dictionary mapping additional information keys to icon types or image filenames.
+        Values are resolved through ImagesObj when a matching icon type exists; use NoIcon,
+        an empty value, or omit a key to render that cell without an image.
 
     .PARAMETER IconPath
         Path to the folder containing the icon images. Required when ImageSizePercent is less than 100.
 
     .PARAMETER IconDebug
-        If set to $true, enables debug mode for icons, highlighting the table border/background in red for troubleshooting.
+        If set to $true, enables debug mode for icons, highlighting the table border/background in red
+        for troubleshooting. Additional-info icons are rendered as their filenames instead of images.
 
     .PARAMETER LabelName
         The label of the node to display in the table. If not specified, defaults to the value of the Name parameter.
@@ -140,8 +153,8 @@ function Add-NodeIcon {
             Mandatory = $false,
             HelpMessage = 'A hashtable array containing additional information about the node.'
         )]
-        [Alias('RowsOrdered', 'Rows', 'AdditionalInfo')]
-        $AditionalInfo,
+        [Alias('AditionalInfo', 'RowsOrdered', 'Rows')]
+        $AdditionalInfo,
 
         [Parameter(
             Mandatory = $false,
@@ -245,8 +258,22 @@ function Add-NodeIcon {
             Mandatory = $false,
             HelpMessage = 'Set the image size in percent (100% is default)'
         )]
-        [ValidateRange(1, 100)]
+        [ValidateRange(10, 100)]
         [int] $ImageSizePercent = 100,
+
+        [Parameter(
+            Mandatory = $false,
+            HelpMessage = 'Set the additional information image size in percent (100% is default)'
+        )]
+        [Alias('AditionalInfoImageSizePercent')]
+        [ValidateRange(10, 100)]
+        [int] $AdditionalInfoImageSizePercent = 100,
+
+        [Parameter(
+            Mandatory = $false,
+            HelpMessage = 'A dictionary mapping additional information keys to icon types or image filenames.'
+        )]
+        [System.Collections.IDictionary] $AdditionalInfoIconType = @{},
 
         [Parameter(
             Mandatory = $false,
@@ -365,14 +392,80 @@ function Add-NodeIcon {
     }
 
     # Process additionalinfo if provided
-    $TRAditionalInfo = ''
-    if ($AditionalInfo) {
-        $isPSCustomObj = $AditionalInfo.GetType().Name -in 'PSCustomObject', 'Object[]'
-        foreach ($r in $AditionalInfo) {
+    $TRAdditionalInfo = ''
+    if ($AdditionalInfo) {
+        $formatAdditionalInfo = {
+            param(
+                [string] $Key,
+                $Value
+            )
+
+            $valueText = [string] $Value
+            $content = '{0}: {1}' -f $Key, $valueText
+            $imagePattern = '(?i)\[image:\s*(?<source>[^\]]+?)\]'
+            $imageSources = @()
+            $hasConfiguredImage = $false
+
+            if ($AdditionalInfoIconType.Contains($Key)) {
+                $hasConfiguredImage = $true
+                $configuredIconType = [string] $AdditionalInfoIconType[$Key]
+                if (-not [string]::IsNullOrWhiteSpace($configuredIconType) -and $configuredIconType -notlike 'NoIcon') {
+                    $imageSource = if ($ImagesObj.ContainsKey($configuredIconType) -and $ImagesObj[$configuredIconType]) {
+                        [string] $ImagesObj[$configuredIconType]
+                    } else {
+                        $configuredIconType
+                    }
+                    $imageSources += $imageSource
+                }
+            }
+
+            if (-not $hasConfiguredImage) {
+                $imageSources = @([regex]::Matches($content, $imagePattern) | ForEach-Object {
+                    $_.Groups['source'].Value.Trim()
+                })
+            }
+
+            if ($imageSources.Count -eq 0) {
+                return '<TR><TD PORT="{0}" BGCOLOR="{1}" ALIGN="{2}" colspan="1"><FONT POINT-SIZE="{3}">{4}</FONT></TD></TR>' -f $Key, $CellBackgroundColor, $Align, $FontSize, $content
+            }
+
+            $cellSpacing = if ($hasConfiguredImage) { 5 } else { 0 }
+            $markup = [System.Text.StringBuilder]::new('<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="{0}" CELLPADDING="0"><TR>' -f $cellSpacing)
+            $imageCells = [System.Text.StringBuilder]::new()
+            foreach ($imageSource in $imageSources) {
+                $additionalImageSize = $null
+                if (-not $IconDebug -and $AdditionalInfoImageSizePercent -lt 100) {
+                    if (-not $IconPath) {
+                        throw 'IconPath is required when AdditionalInfoImageSizePercent is less than 100.'
+                    }
+                    $additionalImageSize = Get-ImagePercent -ImageInput (Join-Path -Path $IconPath -Child $imageSource) -Percent $AdditionalInfoImageSizePercent
+                }
+
+                if ($IconDebug) {
+                    [void] $imageCells.Append(('<TD BGCOLOR="#FFCCCC" ALIGN="{0}"><FONT FACE="{1}" Color="{2}" POINT-SIZE="{3}">{4}</FONT></TD>' -f $Align, $FontName, $FontColor, $FontSize, $imageSource))
+                } elseif ($additionalImageSize) {
+                    [void] $imageCells.Append(('<TD ALIGN="{0}" FIXEDSIZE="true" WIDTH="{1}" HEIGHT="{2}"><IMG SRC="{3}"/></TD>' -f $Align, $additionalImageSize.Width, $additionalImageSize.Height, $imageSource))
+                } else {
+                    [void] $imageCells.Append(('<TD ALIGN="{0}"><IMG SRC="{1}"/></TD>' -f $Align, $imageSource))
+                }
+            }
+
+            [void] $markup.Append($imageCells.ToString())
+            if ($hasConfiguredImage) {
+                [void] $markup.Append('<TD WIDTH="5"></TD>')
+            }
+            $text = if ($hasConfiguredImage) { $content } else { [regex]::Replace($content, $imagePattern, '').Trim() }
+            [void] $markup.Append(('<TD ALIGN="{0}"><FONT POINT-SIZE="{1}">{2}</FONT></TD>' -f $Align, $FontSize, $text))
+            [void] $markup.Append('</TR></TABLE>')
+            return '<TR><TD PORT="{0}" BGCOLOR="{1}" ALIGN="{2}" colspan="1">{3}</TD></TR>' -f $Key, $CellBackgroundColor, $Align, $markup.ToString()
+        }
+
+        $isPSCustomObj = $AdditionalInfo.GetType().Name -in 'PSCustomObject', 'Object[]'
+        foreach ($r in $AdditionalInfo) {
             $entries = if ($isPSCustomObj) { $r.PSObject.Properties } else { $r.getEnumerator() }
-            [string]$TRAditionalInfo += $entries | ForEach-Object {
+            [string]$TRAdditionalInfo += $entries | ForEach-Object {
                 $key = if ($isPSCustomObj) { $_.Name } else { $_.Key }
-                '<TR><TD PORT="{0}" BGCOLOR="{1}" ALIGN="{2}" colspan="1"><FONT POINT-SIZE="{3}">{4}: {5}</FONT></TD></TR>' -f $key, $CellBackgroundColor, $Align, $FontSize, $key, $_.Value
+                & $formatAdditionalInfo $key $_.Value
             }
         }
     }
@@ -410,20 +503,20 @@ function Add-NodeIcon {
     }
     if ($IconDebug) {
         if ($ICON -ne 'NoIcon') {
-            $TRContent = '<TR><TD bgcolor="#FFCCCC" ALIGN="{0}" {1}><FONT FACE="{2}" Color="{3}" POINT-SIZE="{4}">{5}</FONT></TD></TR><TR><TD bgcolor="{6}" ALIGN="{0}">{7}</TD></TR>{8}' -f $Align, $TDProperties, $FontName, $FontColor, $FontSize, $ICON, $CellBackgroundColor, $FormattedName, $TRAditionalInfo
+            $TRContent = '<TR><TD bgcolor="#FFCCCC" ALIGN="{0}" {1}><FONT FACE="{2}" Color="{3}" POINT-SIZE="{4}">{5}</FONT></TD></TR><TR><TD bgcolor="{6}" ALIGN="{0}">{7}</TD></TR>{8}' -f $Align, $TDProperties, $FontName, $FontColor, $FontSize, $ICON, $CellBackgroundColor, $FormattedName, $TRAdditionalInfo
         } else {
-            $TRContent = '<TR><TD ALIGN="{0}" {1}></TD></TR><TR><TD bgcolor="{2}" ALIGN="{0}">{3}</TD></TR>{4}' -f $Align, $TDProperties, $CellBackgroundColor, $FormattedName, $TRAditionalInfo
+            $TRContent = '<TR><TD ALIGN="{0}" {1}></TD></TR><TR><TD bgcolor="{2}" ALIGN="{0}">{3}</TD></TR>{4}' -f $Align, $TDProperties, $CellBackgroundColor, $FormattedName, $TRAdditionalInfo
         }
         $HTML = Format-HtmlTable -Port $Port -TableStyle $TableStyle -TableBorderColor 'red' -CellSpacing $CellSpacing -CellPadding $CellPadding -TableRowContent $TRContent
     } else {
         if ($ICON -ne 'NoIcon') {
             if ($ImageSize) {
-                $TRContent = '<TR><TD ALIGN="{0}" FIXEDSIZE="true" WIDTH="{1}" HEIGHT="{2}" {3}><IMG SRC="{4}"/></TD></TR><TR><TD BGCOLOR="{5}" ALIGN="{0}">{6}</TD></TR>{7}' -f $Align, $ImageSize.Width, $ImageSize.Height, $TDProperties, $ICON, $CellBackgroundColor, $FormattedName, $TRAditionalInfo
+                $TRContent = '<TR><TD ALIGN="{0}" FIXEDSIZE="true" WIDTH="{1}" HEIGHT="{2}" {3}><IMG SRC="{4}"/></TD></TR><TR><TD BGCOLOR="{5}" ALIGN="{0}">{6}</TD></TR>{7}' -f $Align, $ImageSize.Width, $ImageSize.Height, $TDProperties, $ICON, $CellBackgroundColor, $FormattedName, $TRAdditionalInfo
             } else {
-                $TRContent = '<TR><TD ALIGN="{0}" {1}><img src="{2}"/></TD></TR><TR><TD bgcolor="{3}" ALIGN="{0}">{4}</TD></TR>{5}' -f $Align, $TDProperties, $ICON, $CellBackgroundColor, $FormattedName, $TRAditionalInfo
+                $TRContent = '<TR><TD ALIGN="{0}" {1}><img src="{2}"/></TD></TR><TR><TD bgcolor="{3}" ALIGN="{0}">{4}</TD></TR>{5}' -f $Align, $TDProperties, $ICON, $CellBackgroundColor, $FormattedName, $TRAdditionalInfo
             }
         } else {
-            $TRContent = '<TD ALIGN="{0}" {1}></TD></TR><TR><TD bgcolor="{2}" ALIGN="{0}">{3}</TD></TR>{4}' -f $Align, $TDProperties, $CellBackgroundColor, $FormattedName, $TRAditionalInfo
+            $TRContent = '<TD ALIGN="{0}" {1}></TD></TR><TR><TD bgcolor="{2}" ALIGN="{0}">{3}</TD></TR>{4}' -f $Align, $TDProperties, $CellBackgroundColor, $FormattedName, $TRAdditionalInfo
         }
         $HTML = Format-HtmlTable @tableParams -TableRowContent $TRContent
     }

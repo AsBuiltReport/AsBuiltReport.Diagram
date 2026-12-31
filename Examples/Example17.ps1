@@ -1,9 +1,24 @@
 <#
-    This example demonstrates how to use the ShapeLine cmdlets to create geometric line connectors
-    in a diagram. Each ShapeLine cmdlet creates invisible junction/routing point nodes connected
-    with edges to form a specific geometric shape (L, T, Cross, etc.). Labeled endpoint nodes
-    (rectangles) are attached to the junction endpoints to illustrate practical usage.
-    (Part of AsBuiltReport.Diagram module)
+.SYNOPSIS
+    Demonstrates geometric connector routing in a Graphviz diagram.
+
+.DESCRIPTION
+    Shows L, T, cross, and related ShapeLine patterns built from invisible junction nodes and visible endpoints.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses Add-LShapeLine, Add-TShapeLine, Add-CrossShapeLine, Add-NodeShape, Edge, Rank, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode reveals routing junctions.
 #>
 
 [CmdletBinding()]

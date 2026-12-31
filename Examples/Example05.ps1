@@ -1,7 +1,24 @@
-#    ** This time we will add icons and additional information to Node objects.**
-
 <#
-    This example demonstrates how to create a 3-tier web application diagram using the AsBuiltReport.Diagram.
+.SYNOPSIS
+    Creates an icon-based three-tier application diagram with server metadata.
+
+.DESCRIPTION
+    Demonstrates Add-NodeIcon, ordered AdditionalInfo properties, icon mappings, and a custom icon for a metadata row.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses SubGraph and Add-NodeIcon with ImagesObj and AdditionalInfo. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]
@@ -40,6 +57,7 @@ $RootPath = $PSScriptRoot
 $script:Images = @{
     'Main_Logo' = 'AsBuiltReport.png'
     'Server' = 'Server.png'
+    'CPU' = 'CPU.png'
 }
 
 <#
@@ -57,6 +75,7 @@ $WebServerInfo = [PSCustomObject][ordered]@{
     'Version' = '10'
     'Build' = '10.1'
     'Edition' = 'Enterprise'
+    'Process' = 'Running'
 }
 
 $AppServerInfo = [PSCustomObject][ordered]@{
@@ -71,6 +90,10 @@ $DBServerInfo = [PSCustomObject][ordered]@{
     'Version' = '8'
     'Build' = '8.2'
     'Edition' = 'Enterprise'
+}
+
+$AdditionalInfoIconType = @{
+    'Process' = 'CPU'
 }
 
 $example5 = & {
@@ -89,15 +112,17 @@ $example5 = & {
             Add-NodeIcon extends PSGraph to improve the appearance of the generated Node objects (Add-NodeIcon is part of AsBuiltReport.Diagram).
             ** The $Images object and IconType "Server" must be defined earlier in the script **
 
-            -AditionalInfo parameter accepts a custom object with properties to display in the node label.
+            -AdditionalInfo parameter accepts a custom object with properties to display in the node label.
             -Align parameter sets the alignment of the icon and text (Left, Right, Center).
             -ImagesObj parameter passes the hashtable of images defined earlier in the script.
             -FontSize 18 sets the font size for the node label text.
+            -AdditionalInfoIconType maps additional information keys to unique icon types.
+            -Missing icon mappings render the information row without an image.
         #>
 
-        $Web01Label = Add-NodeIcon -Name 'Web-Server-01' -AditionalInfo $WebServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode
-        $App01Label = Add-NodeIcon -Name 'App-Server-01' -AditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode
-        $DB01Label = Add-NodeIcon -Name 'Db-Server-01' -AditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode
+        $Web01Label = Add-NodeIcon -Name 'Web-Server-01' -AdditionalInfo $WebServerInfo -AdditionalInfoIconType $AdditionalInfoIconType -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -AdditionalInfoImageSizePercent 10 -IconPath $IconPath
+        $App01Label = Add-NodeIcon -Name 'App-Server-01' -AdditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode
+        $DB01Label = Add-NodeIcon -Name 'Db-Server-01' -AdditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode
 
         Node -Name Web01 -Attributes @{Label = $Web01Label ; shape = 'plain'; fillColor = 'transparent'; fontsize = 14 }
         Node -Name App01 -Attributes @{ Label = $App01Label ; shape = 'plain'; fillColor = 'transparent'; fontsize = 14 }

@@ -81,7 +81,7 @@ The normal flow is:
 - Module-specific commands generally use the `Abr` prefix (`New-AbrDiagram`, `Export-AbrDiagram`, `Test-AbrLogo`); generic diagram-building helpers intentionally do not.
 - Prefer the existing HTML-label helpers over constructing Graphviz HTML manually. Graphviz labels must preserve the helper-generated table/image escaping and structure.
 - `IconType = 'NoIcon'` means render a node without an image. `NodeObject` switches node helpers from returning label text to registering a Graphviz node through `Format-NodeObject`.
-- `AditionalInfo` is intentionally misspelled for compatibility and is aliased as `AdditionalInfo`, `Rows`, and `RowsOrdered`; supported input shapes include hashtables, ordered dictionaries, PSCustomObjects, and object arrays.
+- `AdditionalInfo` is the canonical parameter name; the misspelled `AditionalInfo` remains a compatibility alias, along with `Rows` and `RowsOrdered`. Supported input shapes include hashtables, ordered dictionaries, PSCustomObjects, and object arrays.
 - `DraftMode`/`IconDebug` enables red table borders for visual debugging. Preserve these switches and aliases when changing label helpers.
 - Supported diagram formats are `pdf`, `svg`, `png`, `dot`, `base64`, and `jpg`. Watermarks are applied through an intermediate image path and are not supported for DOT output.
 - Default styling is font `Segoe Ui`, font color `#000000`, background `#FFFFFF`, and edge color `#71797E`.

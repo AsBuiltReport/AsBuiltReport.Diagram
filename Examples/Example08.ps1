@@ -1,7 +1,24 @@
-#    ** This time, we'll demonstrate the use of the Add-HtmlNodeTable cmdlet (Part of AsBuiltReport.Diagram module). **
-
 <#
-    This example demonstrates how to create a 3-tier web application diagram using the AsBuiltReport.Diagram.
+.SYNOPSIS
+    Creates a three-tier diagram containing a multi-column web server farm.
+
+.DESCRIPTION
+    Demonstrates Add-HtmlNodeTable with ColumnSize, multiple icons, metadata, and NodeObject integration.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses SubGraph, Add-HtmlNodeTable, Add-NodeIcon, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]
@@ -40,7 +57,22 @@ $RootPath = $PSScriptRoot
 $script:Images = @{
     'Main_Logo' = 'AsBuiltReport.png'
     'Server' = 'Server.png'
+    'ServerRedHat' = 'Linux_Server_RedHat.png'
+    'ServerUbuntu' = 'Linux_Server_Ubuntu.png'
+    'CPU' = 'CPU.png'
+    'RAM' = 'RAM.png'
+    'Cloud' = 'Cloud.png'
 }
+
+$AdditionalInfoIconType = @{
+    'OS' = 'Server'
+}
+
+$WebServerIconType = @(
+    'Server'
+    'ServerRedHat'
+    'ServerUbuntu'
+)
 
 <#
     The $MainGraphLabel variable sets the main title of the diagram.
@@ -106,6 +138,13 @@ $example8 = & {
             }
         )
 
+        $WebServerAdditionalInfo = [ordered]@{
+            'OS' = @($WebServerFarm | ForEach-Object { $_.AdditionalInfo.OS })
+            'Version' = @($WebServerFarm | ForEach-Object { $_.AdditionalInfo.Version })
+            'Build' = @($WebServerFarm | ForEach-Object { $_.AdditionalInfo.Build })
+            'Edition' = @($WebServerFarm | ForEach-Object { $_.AdditionalInfo.Edition })
+        }
+
         <#
 
                                 _________________________________ _______________
@@ -128,6 +167,8 @@ $example8 = & {
             ** The $Images object and IconType "Server" must be defined earlier in the script **
 
             -AdditionalInfo parameter accepts a custom object with properties to display in the node label.
+            -AdditionalInfoIconType maps each additional-information key to an icon type from $Images.
+            -AdditionalInfoImageSizePercent controls the independent size of those row icons.
             -columnSize parameter sets the number of columns in the table layout.
             -inputObject parameter accepts an array of names for the nodes in the table.
             -Subgraph parameter creates a subgraph container around the table.
@@ -144,11 +185,11 @@ $example8 = & {
             -NodeObject parameter outputs the node object for further manipulation if needed.
         #>
 
-        Add-HtmlNodeTable -Name 'Web-Server-Farm' -ImagesObj $Images -inputObject $WebServerFarm.Name -iconType 'Server' -ColumnSize 3 -AditionalInfo $WebServerFarm.AdditionalInfo -Subgraph -SubgraphLabel 'Web Server Farm' -SubgraphLabelPos 'top' -SubgraphTableStyle 'dashed,rounded' -TableBorderColor 'gray' -TableBorder '1' -SubgraphLabelFontSize 20 -FontSize 18 -DraftMode:$DraftMode -FontBold -SubgraphFontBold -NodeObject
+        Add-HtmlNodeTable -Name 'Web-Server-Farm' -ImagesObj $Images -inputObject $WebServerFarm.Name -iconType $WebServerIconType -ColumnSize 3 -MultiIcon -AdditionalInfo $WebServerAdditionalInfo -AdditionalInfoIconType $AdditionalInfoIconType -AdditionalInfoImageSizePercent 20 -IconPath $IconPath -Subgraph -SubgraphLabel 'Web Server Farm' -SubgraphLabelPos 'top' -SubgraphTableStyle 'dashed,rounded' -TableBorderColor 'gray' -TableBorder '1' -SubgraphLabelFontSize 20 -FontSize 18 -DraftMode:$DraftMode -FontBold -SubgraphFontBold -NodeObject
 
 
-        Add-NodeIcon -Name 'App-Server-01' -AditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
-        Add-NodeIcon -Name 'Db-Server-01' -AditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'App-Server-01' -AdditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'Db-Server-01' -AdditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
 
         <#
             This section creates connections between the nodes in a hierarchical layout.

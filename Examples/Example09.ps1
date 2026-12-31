@@ -1,7 +1,24 @@
-#    ** This time, we'll demonstrate the use of the Add-HtmlNodeTable MultiIcon feature (Part of AsBuiltReport.Diagram module). **
-
 <#
-    This example demonstrates how to create a 3-tier web application diagram using the AsBuiltReport.Diagram.
+.SYNOPSIS
+    Creates a three-tier diagram with a web server farm using multiple server icons.
+
+.DESCRIPTION
+    Demonstrates Add-HtmlNodeTable MultiIcon mappings for choosing an icon per object.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.PARAMETER DraftMode
+    Enables visual troubleshooting aids in generated diagrams.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses SubGraph, Add-HtmlNodeTable, Add-NodeEdge, and New-AbrDiagram. Each run writes the selected format files to Path; DraftMode enables troubleshooting borders.
 #>
 
 [CmdletBinding()]
@@ -82,7 +99,7 @@ $example9 = & {
             The $WebServerFarm variable is an array of hashtables, each representing a web server node with its properties.
             Each hashtable contains:
             - Name: The name of the web server.
-            - AditionalInfo: A custom object with properties to display in the node label.
+            - AdditionalInfo: A custom object with properties to display in the node label.
             - IconType: The type of icon to use for the node (must match a key in the $Images hashtable).
         #>
 
@@ -145,7 +162,7 @@ $example9 = & {
 
             ** The $Images object and IconType "Server" must be defined earlier in the script **
 
-            -AditionalInfo parameter accepts a custom object with properties to display in the node label.
+            -AdditionalInfo parameter accepts a custom object with properties to display in the node label.
             -columnSize parameter sets the number of columns in the table layout.
             -inputObject parameter accepts an array of names for the nodes in the table.
             -Subgraph parameter creates a subgraph container around the table.
@@ -166,11 +183,11 @@ $example9 = & {
             (must match a key in the $Images hashtable).
         #>
 
-        Add-HtmlNodeTable -Name 'Web-Server-Farm' -ImagesObj $Images -inputObject $WebServerFarm.Name -iconType $WebServerFarm.IconType -ColumnSize 3 -AditionalInfo $WebServerFarm.AdditionalInfo -Subgraph -SubgraphLabel 'Web Server Farm' -SubgraphLabelPos 'top' -SubgraphTableStyle 'dashed,rounded' -TableBorderColor 'gray' -TableBorder '1' -SubgraphLabelFontSize 20 -FontSize 18 -DraftMode:$DraftMode -FontBold -SubgraphFontBold -NodeObject -MultiIcon
+        Add-HtmlNodeTable -Name 'Web-Server-Farm' -ImagesObj $Images -inputObject $WebServerFarm.Name -iconType $WebServerFarm.IconType -ColumnSize 3 -AdditionalInfo $WebServerFarm.AdditionalInfo -Subgraph -SubgraphLabel 'Web Server Farm' -SubgraphLabelPos 'top' -SubgraphTableStyle 'dashed,rounded' -TableBorderColor 'gray' -TableBorder '1' -SubgraphLabelFontSize 20 -FontSize 18 -DraftMode:$DraftMode -FontBold -SubgraphFontBold -NodeObject -MultiIcon
 
 
-        Add-NodeIcon -Name 'App-Server-01' -AditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
-        Add-NodeIcon -Name 'Db-Server-01' -AditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'App-Server-01' -AdditionalInfo $AppServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
+        Add-NodeIcon -Name 'Db-Server-01' -AdditionalInfo $DBServerInfo -ImagesObj $Images -IconType 'Server' -Align 'Center' -FontSize 18 -DraftMode:$DraftMode -NodeObject
 
         <#
             This section creates connections between the nodes in a hierarchical layout.

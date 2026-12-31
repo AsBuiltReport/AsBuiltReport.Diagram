@@ -1,7 +1,21 @@
 <#
-    This example demonstrates Graphviz card nodes created with Add-NodeCard.
-    Each card contains an optional icon, title, subtitle, and metadata rows, matching the
-    visual structure of a ChartForgeX Card node while remaining compatible with PSGraph.
+.SYNOPSIS
+    Creates a three-tier diagram with Graphviz card-style nodes.
+
+.DESCRIPTION
+    Demonstrates Add-NodeCard with an icon path, title, subtitle, ordered metadata, card colors, and labeled edges.
+
+.PARAMETER Path
+    Output directory for generated diagram files.
+
+.PARAMETER Format
+    Output format(s) to generate; defaults to png.
+
+.OUTPUTS
+    Diagram files are written to Path in the requested format(s).
+
+.NOTES
+    Uses Add-NodeCard, Add-NodeEdge, SubGraph, and New-AbrDiagram. Each run writes the selected format files to Path in the requested formats.
 #>
 
 [CmdletBinding()]
